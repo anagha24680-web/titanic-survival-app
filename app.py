@@ -1,11 +1,9 @@
 from pathlib import Path
-import joblib
 import pandas as pd
 import streamlit as st
 from sklearn.tree import DecisionTreeClassifier
 
 FEATURES = ["pclass", "sex", "age", "fare"]
-MODEL_PATH = Path("model.joblib")
 DATA_URL = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv"
 
 st.set_page_config(
@@ -17,9 +15,6 @@ st.set_page_config(
 
 @st.cache_resource
 def load_or_train_model():
-    if MODEL_PATH.exists():
-        return joblib.load(MODEL_PATH)
-
     df = pd.read_csv(DATA_URL)[["survived"] + FEATURES].dropna().copy()
     df["sex"] = (df["sex"] == "female").astype(int)
 
@@ -28,7 +23,6 @@ def load_or_train_model():
 
     model = DecisionTreeClassifier(max_depth=4, random_state=42)
     model.fit(X, y)
-    joblib.dump(model, MODEL_PATH)
     return model
 
 
