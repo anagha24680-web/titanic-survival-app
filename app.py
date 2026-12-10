@@ -1,15 +1,35 @@
+from pathlib import Path
 import joblib
 import pandas as pd
 import streamlit as st
+from sklearn.tree import DecisionTreeClassifier
 
 FEATURES = ["pclass", "sex", "age", "fare"]
+MODEL_PATH = Path("model.joblib")
+DATA_URL = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/titanic.csv"
 
-st.set_page_config(page_title="Titanic Survival Estimator", page_icon="🚢", layout="centered")
+st.set_page_config(
+    page_title="Titanic Survival Estimator",
+    page_icon="🚢",
+    layout="centered",
+)
 
 
 @st.cache_resource
-def load_model(path: str = "model.joblib"):
-    return joblib.load(path)
+def load_or_train_model():
+    if MODEL_PATH.exists():
+        return joblib.load(MODEL_PATH)
+
+    df = pd.read_csv(DATA_URL)[["survived"] + FEATURES].dropna().copy()
+    df["sex"] = (df["sex"] == "female").astype(int)
+
+    X = df[FEATURES]
+    y = df["survived"]
+
+    model = DecisionTreeClassifier(max_depth=4, random_state=42)
+    model.fit(X, y)
+    joblib.dump(model, MODEL_PATH)
+    return model
 
 
 def validate_inputs(pclass: int, sex: str, age: int, fare: float) -> list[str]:
@@ -36,17 +56,14 @@ fare = st.slider("Fare paid", min_value=0, max_value=500, value=30)
 if st.button("Predict"):
     errs = validate_inputs(pclass, sex, age, float(fare))
     if errs:
-        for e in errs:
-            st.error(e)
+        for err in errs:
+            st.error(err)
         st.stop()
 
     try:
-        loaded_model = load_model("model.joblib")
-    except FileNotFoundError:
-        st.error("The model file is missing. Train and save it first.")
-        st.stop()
-    except Exception:
-        st.error("Could not load the saved model. Please check model.joblib.")
+        loaded_model = load_or_train_model()
+    except Exception as exc:
+        st.error(f"Could not load or train the model: {exc}")
         st.stop()
 
     row = pd.DataFrame(
