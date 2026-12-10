@@ -1,15 +1,10 @@
-import sklearn
-sklearn_version = sklearn.__version__
-print(f"Your current Colab scikit-learn version is: {sklearn_version}")
-
-# Rewrite requirements.txt with the specific pinned version
-pinned_requirements = f"""streamlit
-scikit-learn=={sklearn_version}
+# 3. Write requirements.txt
+requirements_text = """streamlit
+scikit-learn
 pandas
 joblib
 """
-
 with open("requirements.txt", "w", encoding="utf-8") as f:
-    f.write(pinned_requirements.strip() + "\n")
+    f.write(requirements_text.strip() + "\n")
 
-print("Wrote requirements.txt with pinned scikit-learn version!")
+print("Wrote requirements.txt")
